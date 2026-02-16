@@ -7,22 +7,47 @@ try:
     client = OpenAI(api_key=st.secrets["OPENAI_API_KEY"])
     COMMON_ID = st.secrets["LOGIN_ID"]
 except:
-    st.error("⚠️ 관리자 설정(Secrets)에서 API 키와 LOGIN_ID를 먼저 등록해주세요.")
+    st.error("⚠️ 관리자 설정(Secrets)에서 API 키와 LOGIN_ID를 등록해주세요.")
     st.stop()
 
-# 2. 웹 페이지 설정 및 시니어 맞춤 스타일(큰 글씨)
+# 2. 웹 페이지 설정 및 디자인(CSS) 적용
 st.set_page_config(page_title="정성 자기소개서 도우미", layout="wide")
 
 st.markdown("""
     <style>
-    html, body, [class*="css"] { font-size: 1.15rem !important; font-family: 'Malgun Gothic', sans-serif; }
-    .title { font-size: 2.2rem !important; font-weight: bold; color: #2E7D32; margin-bottom: 20px; }
-    .stButton>button { 
-        width: 100%; height: 3.8rem; background-color: #2E7D32; color: white; 
-        font-size: 1.4rem !important; font-weight: bold; border-radius: 10px;
+    /* 1. 상단 메뉴 및 하단 로고 숨기기 */
+    #MainMenu {visibility: hidden;}
+    header {visibility: hidden;}
+    footer {visibility: hidden;}
+    
+    /* 2. 전체 글꼴 및 크기 설정 (시니어 맞춤) */
+    html, body, [class*="css"] { 
+        font-size: 1.15rem !important; 
+        font-family: 'Malgun Gothic', sans-serif; 
     }
-    /* 입력창 및 결과창 폰트 크기 조절 */
-    .stTextArea textarea { font-size: 1.1rem !important; }
+    
+    /* 3. 제목 및 레이아웃 꾸미기 */
+    .title { 
+        font-size: 2.2rem !important; 
+        font-weight: bold; 
+        color: #2E7D32; 
+        margin-bottom: 25px; 
+    }
+    
+    /* 4. 생성 버튼 스타일 */
+    .stButton>button { 
+        width: 100%; 
+        height: 3.8rem; 
+        background-color: #2E7D32; 
+        color: white; 
+        font-size: 1.4rem !important; 
+        font-weight: bold; 
+        border-radius: 10px;
+        border: none;
+    }
+    
+    /* 5. 입력창 및 결과창 가독성 향상 */
+    .stTextArea textarea { font-size: 1.1rem !important; line-height: 1.6; }
     </style>
     """, unsafe_allow_html=True)
 
@@ -43,9 +68,10 @@ if not st.session_state['authenticated']:
             st.error("아이디가 올바르지 않습니다. 순자님께 이번 달 아이디를 문의하세요.")
     st.stop()
 
-# 4. 메인 화면 구성
-st.markdown('<p class="title">📝 정성 자기소개서 도우미</p>', unsafe_allow_html=True)
-st.sidebar.success("✅ 인증 성공")
+# 4. 메인 서비스 화면 (인증 성공 시)
+st.markdown('<p class="title">📝 5060 정성 자기소개서 도우미</p>', unsafe_allow_html=True)
+
+# 로그아웃 버튼 (사이드바에 배치)
 if st.sidebar.button("로그아웃"):
     st.session_state['authenticated'] = False
     st.rerun()
@@ -62,7 +88,7 @@ with col1:
     
     growth_ex = (
         "예 1) '약속은 반드시 지킨다'는 부친의 가르침을 받아 신용을 생명처럼 여김\n"
-        "예 2) 대가족 속에서 상대방을 배려하고 경청하는 태도를 배움\n"
+        "예 2) 어린 시절부터 대가족 속에서 상대방을 배려하고 경청하는 태도를 배움\n"
         "예 3) 어떠한 어려움 속에서도 긍정적인 마음가짐으로 해결책을 찾는 유연함"
     )
     growth = st.text_area("2. 성장과정 특이점 (가치관이나 배경)", placeholder=growth_ex, height=220)
@@ -77,10 +103,10 @@ with col1:
     strength = st.text_input("4. 나만의 강점", placeholder="예: 철저한 시간 엄수, 갈등 중재 능력")
     special = st.text_input("5. 작성 요청사항", placeholder="예: 1000자 내외 / 정중한 말투 / 단락 나누기")
 
-    # --- 호출 제한 시간 체크 ---
+    # --- 호출 제한 시간 체크 (1분 방어) ---
     current_time = time.time()
     seconds_passed = current_time - st.session_state['last_run_time']
-    wait_time = 60 # 60초 제한
+    wait_time = 60 # 60초
 
     if seconds_passed < wait_time:
         remaining = int(wait_time - seconds_passed)
@@ -91,7 +117,7 @@ with col1:
                 st.warning("⚠️ 지원 직무와 경력사항은 꼭 입력하셔야 합니다.")
             else:
                 st.session_state['run_ai'] = True
-                st.session_state['last_run_time'] = time.time() # 실행 시점 기록
+                st.session_state['last_run_time'] = time.time()
                 st.rerun()
 
 with col2:
@@ -108,11 +134,11 @@ with col2:
                     ]
                 )
                 final_text = response.choices[0].message.content
-                st.text_area("생성된 내용 (드래그하여 복사하세요)", final_text, height=550)
+                st.text_area("생성된 내용 (복사해서 사용하세요)", final_text, height=550)
                 st.success("✅ 작성이 완료되었습니다!")
                 
                 st.download_button(
-                    label="💾 파일로 저장하기",
+                    label="💾 파일로 저장하기 (다운로드)",
                     data=final_text,
                     file_name="자기소개서_결과.txt",
                     mime="text/plain"
