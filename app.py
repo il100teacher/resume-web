@@ -7,24 +7,16 @@ try:
     client = OpenAI(api_key=st.secrets["OPENAI_API_KEY"])
     COMMON_ID = st.secrets["LOGIN_ID"]
 except:
-    st.error("⚠️ 관리자 설정(Secrets)에서 API 키와 LOGIN_ID를 먼저 등록해주세요.")
+    st.error("⚠️ 관리자 설정(Secrets)에서 API 키와 LOGIN_ID를 등록해주세요.")
     st.stop()
 
-# 2. 웹 페이지 설정 및 강력한 UI 숨기기 디자인(CSS) 적용
+# 2. 웹 페이지 설정 및 강력 UI 숨기기 디자인(CSS) 적용
 st.set_page_config(page_title="정성 자기소개서 도우미", layout="wide")
 
 st.markdown("""
     <style>
-    /* [강력 숨기기] 상단 헤더, 메뉴 버튼, 깃허브 아이콘 모두 제거 */
-    header, [data-testid="stHeader"] {
-        display: none !important;
-    }
-    
-    /* [강력 숨기기] 하단 스트림릿 로고 및 푸터 제거 */
-    footer {
-        display: none !important;
-    }
-    .viewerBadge_container__1QS1n {
+    /* 상단 헤더 및 하단 로고 강제 제거 */
+    header, [data-testid="stHeader"], footer, .viewerBadge_container__1QS1n {
         display: none !important;
     }
     #MainMenu {
@@ -82,7 +74,7 @@ if not st.session_state['authenticated']:
             st.error("아이디가 올바르지 않습니다. 순자님께 이번 달 아이디를 문의하세요.")
     st.stop()
 
-# 4. 메인 화면 구성 (인증 성공 시)
+# 4. 메인 화면 구성
 st.markdown('<p class="title">📝 정성 자기소개서 도우미</p>', unsafe_allow_html=True)
 
 # 로그아웃 버튼 (사이드바)
@@ -90,9 +82,11 @@ if st.sidebar.button("로그아웃"):
     st.session_state['authenticated'] = False
     st.rerun()
 
-# 1분 재호출 방지 로직 초기화
+# 상태 초기화
 if 'last_run_time' not in st.session_state:
-    st.session_state['last_run_time'] = 0
+    st.session_state['last_run_time'] = 0.0
+if 'run_ai' not in st.session_state:
+    st.session_state['run_ai'] = False
 
 col1, col2 = st.columns(2)
 
@@ -117,14 +111,17 @@ with col1:
     strength = st.text_input("4. 나만의 강점", placeholder="예: 철저한 시간 엄수, 갈등 중재 능력")
     special = st.text_input("5. 작성 요청사항", placeholder="예: 1000자 내외 / 정중한 말투 / 단락 나누기")
 
-    # --- 호출 제한 시간 체크 (1분 방어) ---
+    # --- 실시간 카운트다운 기능이 포함된 버튼 영역 ---
     current_time = time.time()
-    seconds_passed = current_time - st.session_state['last_run_time']
-    wait_time = 60 # 60초
+    elapsed = current_time - st.session_state['last_run_time']
+    wait_time = 60 # 60초 대기
 
-    if seconds_passed < wait_time:
-        remaining = int(wait_time - seconds_passed)
+    if elapsed < wait_time:
+        remaining = int(wait_time - elapsed)
         st.button(f"⏳ {remaining}초 후에 다시 생성 가능합니다", disabled=True)
+        # 1초 대기 후 화면을 새로고침하여 숫자를 깎음
+        time.sleep(1)
+        st.rerun()
     else:
         if st.button("🚀 자기소개서 생성 시작"):
             if not job or not exp:
@@ -137,7 +134,7 @@ with col1:
 with col2:
     st.subheader("✨ 생성 결과")
     
-    if st.session_state.get('run_ai'):
+    if st.session_state['run_ai']:
         with st.spinner("AI 컨설턴트가 정성껏 작성 중입니다..."):
             try:
                 response = client.chat.completions.create(
@@ -148,11 +145,11 @@ with col2:
                     ]
                 )
                 final_text = response.choices[0].message.content
-                st.text_area("생성된 내용 (드래그하여 복사하세요)", final_text, height=550)
+                st.text_area("생성된 내용", final_text, height=550)
                 st.success("✅ 작성이 완료되었습니다!")
                 
                 st.download_button(
-                    label="💾 파일로 저장하기 (다운로드)",
+                    label="💾 파일로 저장하기",
                     data=final_text,
                     file_name="자기소개서_결과.txt",
                     mime="text/plain"
