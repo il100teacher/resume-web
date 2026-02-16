@@ -46,7 +46,7 @@ if not st.session_state['authenticated']:
     st.stop()
 
 # 4. 메인 화면 구성 (인증 성공 시)
-st.markdown('<p class="title">📝 5060 정성 자기소개서 도우미 (v1.9 Web)</p>', unsafe_allow_html=True)
+st.markdown('<p class="title">📝 정성 자기소개서 도우미</p>', unsafe_allow_html=True)
 st.sidebar.success("✅ 인증 성공")
 if st.sidebar.button("로그아웃"):
     st.session_state['authenticated'] = False
@@ -119,4 +119,5 @@ with col2:
             finally:
                 st.session_state['run_ai'] = False
     else:
+
         st.info("왼쪽 정보를 입력하고 생성 시작 버튼을 누르면 이곳에 결과가 나옵니다.")
