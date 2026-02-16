@@ -2,31 +2,42 @@ import streamlit as st
 from openai import OpenAI
 import time
 
-# 1. 보안 설정 (Secrets에서 불러오기)
+# 1. 보안 설정 (Secrets에서 API 키와 아이디 불러오기)
 try:
     client = OpenAI(api_key=st.secrets["OPENAI_API_KEY"])
     COMMON_ID = st.secrets["LOGIN_ID"]
 except:
-    st.error("⚠️ 관리자 설정(Secrets)에서 API 키와 LOGIN_ID를 등록해주세요.")
+    st.error("⚠️ 관리자 설정(Secrets)에서 API 키와 LOGIN_ID를 먼저 등록해주세요.")
     st.stop()
 
-# 2. 웹 페이지 설정 및 디자인(CSS) 적용
+# 2. 웹 페이지 설정 및 강력한 UI 숨기기 디자인(CSS) 적용
 st.set_page_config(page_title="정성 자기소개서 도우미", layout="wide")
 
 st.markdown("""
     <style>
-    /* 1. 상단 메뉴 및 하단 로고 숨기기 */
-    #MainMenu {visibility: hidden;}
-    header {visibility: hidden;}
-    footer {visibility: hidden;}
+    /* [강력 숨기기] 상단 헤더, 메뉴 버튼, 깃허브 아이콘 모두 제거 */
+    header, [data-testid="stHeader"] {
+        display: none !important;
+    }
     
-    /* 2. 전체 글꼴 및 크기 설정 (시니어 맞춤) */
+    /* [강력 숨기기] 하단 스트림릿 로고 및 푸터 제거 */
+    footer {
+        display: none !important;
+    }
+    .viewerBadge_container__1QS1n {
+        display: none !important;
+    }
+    #MainMenu {
+        visibility: hidden !important;
+    }
+
+    /* 시니어 맞춤형 글꼴 및 크기 설정 */
     html, body, [class*="css"] { 
         font-size: 1.15rem !important; 
         font-family: 'Malgun Gothic', sans-serif; 
     }
     
-    /* 3. 제목 및 레이아웃 꾸미기 */
+    /* 제목 스타일 */
     .title { 
         font-size: 2.2rem !important; 
         font-weight: bold; 
@@ -34,7 +45,7 @@ st.markdown("""
         margin-bottom: 25px; 
     }
     
-    /* 4. 생성 버튼 스타일 */
+    /* 생성 버튼 스타일 */
     .stButton>button { 
         width: 100%; 
         height: 3.8rem; 
@@ -45,9 +56,12 @@ st.markdown("""
         border-radius: 10px;
         border: none;
     }
-    
-    /* 5. 입력창 및 결과창 가독성 향상 */
-    .stTextArea textarea { font-size: 1.1rem !important; line-height: 1.6; }
+
+    /* 입력창 가독성 향상 */
+    .stTextArea textarea { 
+        font-size: 1.1rem !important; 
+        line-height: 1.6; 
+    }
     </style>
     """, unsafe_allow_html=True)
 
@@ -68,10 +82,10 @@ if not st.session_state['authenticated']:
             st.error("아이디가 올바르지 않습니다. 순자님께 이번 달 아이디를 문의하세요.")
     st.stop()
 
-# 4. 메인 서비스 화면 (인증 성공 시)
-st.markdown('<p class="title">📝 5060 정성 자기소개서 도우미</p>', unsafe_allow_html=True)
+# 4. 메인 화면 구성 (인증 성공 시)
+st.markdown('<p class="title">📝 정성 자기소개서 도우미</p>', unsafe_allow_html=True)
 
-# 로그아웃 버튼 (사이드바에 배치)
+# 로그아웃 버튼 (사이드바)
 if st.sidebar.button("로그아웃"):
     st.session_state['authenticated'] = False
     st.rerun()
@@ -134,7 +148,7 @@ with col2:
                     ]
                 )
                 final_text = response.choices[0].message.content
-                st.text_area("생성된 내용 (복사해서 사용하세요)", final_text, height=550)
+                st.text_area("생성된 내용 (드래그하여 복사하세요)", final_text, height=550)
                 st.success("✅ 작성이 완료되었습니다!")
                 
                 st.download_button(
